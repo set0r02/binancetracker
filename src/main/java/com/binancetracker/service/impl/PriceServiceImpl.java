@@ -114,7 +114,7 @@ public class PriceServiceImpl implements PriceService {
         Price last = priceRepository.findFirstBySymbolAndFetchedAtBetweenOrderByFetchedAtDesc(symbol, from, to)
                 .orElse(first);
 
-        Trend trend = calculateTrend(first.getPrice(), last.getPrice(), properties.trendThreshold());
+        Trend trend = calculateTrend(first.getPrice(), last.getPrice(), binanceProperties.trendThreshold());
 
         return new TrendResponse(
                 symbol,
