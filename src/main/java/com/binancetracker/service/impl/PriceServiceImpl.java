@@ -2,7 +2,9 @@ package com.binancetracker.service.impl;
 
 import com.binancetracker.client.BinanceClient;
 import com.binancetracker.config.properties.BinanceProperties;
+import com.binancetracker.dto.AveragePriceResponse;
 import com.binancetracker.dto.PriceResponse;
+import com.binancetracker.exception.InvalidRequestException;
 import com.binancetracker.exception.ResourceNotFoundException;
 import com.binancetracker.model.Price;
 import com.binancetracker.repository.PriceRepository;
@@ -67,4 +69,18 @@ public class PriceServiceImpl implements PriceService {
         return new PriceResponse(price.getSymbol(), price.getPrice(), price.getFetchedAt());
     }
 
+    @Transactional(readOnly = true)
+    public AveragePriceResponse getAveragePrice(String symbol, Instant from, Instant to){
+        validateRange(from, to);
+        BigDecimal average = priceRepository.findAveragePrice(symbol, from, to)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No price records found for " + symbol + " between " + from + " and " + to));
+        return new AveragePriceResponse(average.setScale(PRICE_SCALE, RoundingMode.HALF_UP));
+    }
+
+    private void validateRange(Instant from, Instant to) {
+        if (from.isAfter(to)) {
+            throw new InvalidRequestException("'from' must not be after 'to'");
+        }
+    }
 }
