@@ -4,6 +4,7 @@ import com.binancetracker.client.BinanceClient;
 import com.binancetracker.config.properties.BinanceProperties;
 import com.binancetracker.dto.AveragePriceResponse;
 import com.binancetracker.dto.PriceResponse;
+import com.binancetracker.dto.PriceResponsePaged;
 import com.binancetracker.exception.InvalidRequestException;
 import com.binancetracker.exception.ResourceNotFoundException;
 import com.binancetracker.model.Price;
@@ -12,12 +13,15 @@ import com.binancetracker.service.PriceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -66,7 +70,7 @@ public class PriceServiceImpl implements PriceService {
     public PriceResponse getLatestPrice(String symbol){
         Price price = priceRepository.findFirstBySymbolOrderByFetchedAtDesc(symbol)
                 .orElseThrow(() -> new ResourceNotFoundException("No price records found for symbol: " + symbol));
-        return new PriceResponse(price.getSymbol(), price.getPrice(), price.getFetchedAt());
+        return toPriceResponse(price);
     }
 
     @Transactional(readOnly = true)
@@ -78,9 +82,36 @@ public class PriceServiceImpl implements PriceService {
         return new AveragePriceResponse(average.setScale(PRICE_SCALE, RoundingMode.HALF_UP));
     }
 
+    @Transactional(readOnly = true)
+    public PriceResponsePaged getAll(String symbol, Instant from, Instant to, int page, int size){
+        validateRange(from, to);
+        if (page < 0 || size < 1 || size > 100) {
+            throw new InvalidRequestException("Pagination parameters invalid: page must be >= 0 and size between 1 and 100");
+        }
+        Page<Price> result = priceRepository.findBySymbolAndFetchedAtBetweenOrderByFetchedAtDesc(
+                symbol, from, to, PageRequest.of(page, size));
+
+        List<PriceResponse> items = result.getContent().stream()
+                .map(this::toPriceResponse)
+                .toList();
+
+        return new PriceResponsePaged(
+                items,
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.hasNext()
+        );
+    }
+
+
     private void validateRange(Instant from, Instant to) {
         if (from.isAfter(to)) {
             throw new InvalidRequestException("'from' must not be after 'to'");
         }
+    }
+
+    private PriceResponse toPriceResponse(Price price) {
+        return new PriceResponse(price.getSymbol(), price.getPrice(), price.getFetchedAt());
     }
 }

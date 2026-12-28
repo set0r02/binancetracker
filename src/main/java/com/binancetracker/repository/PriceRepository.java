@@ -1,7 +1,10 @@
 package com.binancetracker.repository;
 
 
+import com.binancetracker.dto.PriceResponsePaged;
 import com.binancetracker.model.Price;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,4 +25,6 @@ public interface PriceRepository extends JpaRepository<Price,Long> {
             @Param("symbol") String symbol,
             @Param("from") Instant from,
             @Param("to") Instant to);
+
+    Page<Price> findBySymbolAndFetchedAtBetweenOrderByFetchedAtDesc(String symbol, Instant from, Instant to, Pageable pageable);
 }
