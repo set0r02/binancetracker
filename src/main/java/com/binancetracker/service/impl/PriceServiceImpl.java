@@ -5,9 +5,11 @@ import com.binancetracker.config.properties.BinanceProperties;
 import com.binancetracker.dto.AveragePriceResponse;
 import com.binancetracker.dto.PriceResponse;
 import com.binancetracker.dto.PriceResponsePaged;
+import com.binancetracker.dto.TrendResponse;
 import com.binancetracker.exception.InvalidRequestException;
 import com.binancetracker.exception.ResourceNotFoundException;
 import com.binancetracker.model.Price;
+import com.binancetracker.model.Trend;
 import com.binancetracker.repository.PriceRepository;
 import com.binancetracker.service.PriceService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Slf4j
@@ -103,6 +106,24 @@ public class PriceServiceImpl implements PriceService {
                 result.hasNext()
         );
     }
+    public TrendResponse getTrend(String symbol, Instant from, Instant to){
+        validateRange(from, to);
+        Price first = priceRepository.findFirstBySymbolAndFetchedAtBetweenOrderByFetchedAtAsc(symbol, from, to)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No price records found for " + symbol + " between " + from + " and " + to));
+        Price last = priceRepository.findFirstBySymbolAndFetchedAtBetweenOrderByFetchedAtDesc(symbol, from, to)
+                .orElse(first);
+
+        Trend trend = calculateTrend(first.getPrice(), last.getPrice(), properties.trendThreshold());
+
+        return new TrendResponse(
+                symbol,
+                from.atZone(ZoneOffset.UTC).toLocalDate(),
+                to.atZone(ZoneOffset.UTC).toLocalDate(),
+                trend.name()
+        );
+    }
+
 
 
     private void validateRange(Instant from, Instant to) {
@@ -114,4 +135,20 @@ public class PriceServiceImpl implements PriceService {
     private PriceResponse toPriceResponse(Price price) {
         return new PriceResponse(price.getSymbol(), price.getPrice(), price.getFetchedAt());
     }
+
+    private Trend calculateTrend(BigDecimal startPrice, BigDecimal endPrice, BigDecimal threshold) {
+        if (startPrice.compareTo(BigDecimal.ZERO) == 0) {
+            return Trend.FLAT;
+        }
+        BigDecimal changeRatio = endPrice.subtract(startPrice)
+                .divide(startPrice, 8, RoundingMode.HALF_UP);
+
+        if (changeRatio.compareTo(threshold) > 0) {
+            return Trend.UPWARD;
+        } else if (changeRatio.compareTo(threshold.negate()) < 0) {
+            return Trend.DOWNWARD;
+        }
+        return Trend.FLAT;
+    }
+
 }
