@@ -2,6 +2,8 @@ package com.binancetracker.service.impl;
 
 import com.binancetracker.client.BinanceClient;
 import com.binancetracker.config.properties.BinanceProperties;
+import com.binancetracker.dto.PriceResponse;
+import com.binancetracker.exception.ResourceNotFoundException;
 import com.binancetracker.model.Price;
 import com.binancetracker.repository.PriceRepository;
 import com.binancetracker.service.PriceService;
@@ -26,27 +28,26 @@ public class PriceServiceImpl implements PriceService {
     private final PriceRepository priceRepository;
     private final BinanceProperties binanceProperties;
 
-    @Transactional
     public void save(String symbol){
-        binanceClient.fetchAvgPrice(symbol).ifPresent(response -> {
-            if (response.price() == null
-                    || response.price().compareTo(BigDecimal.ZERO) <= 0
-                    || response.closeTime() == null) {
+        binanceClient.fetchAvgPrice(symbol).ifPresent(binanceAvgPriceResponse -> {
+            if (binanceAvgPriceResponse.price() == null
+                    || binanceAvgPriceResponse.price().compareTo(BigDecimal.ZERO) <= 0
+                    || binanceAvgPriceResponse.closeTime() == null) {
                 log.warn("Ignoring invalid Binance response for {}: price={}, closeTime={}",
-                        symbol, response.price(), response.closeTime());
+                        symbol, binanceAvgPriceResponse.price(), binanceAvgPriceResponse.closeTime());
                 return;
             }
 
-            if (priceRepository.existsBySymbolAndCloseTime(symbol, response.closeTime())) {
-                log.debug("Skipping duplicate record for {} with closeTime={}", symbol, response.closeTime());
+            if (priceRepository.existsBySymbolAndCloseTime(symbol, binanceAvgPriceResponse.closeTime())) {
+                log.debug("Skipping duplicate record for {} with closeTime={}", symbol, binanceAvgPriceResponse.closeTime());
                 return;
             }
 
             Price price = new Price(
                     null,
                     symbol,
-                    response.price().setScale(PRICE_SCALE, RoundingMode.HALF_UP),
-                    response.closeTime(),
+                    binanceAvgPriceResponse.price().setScale(PRICE_SCALE, RoundingMode.HALF_UP),
+                    binanceAvgPriceResponse.closeTime(),
                     Instant.now()
             );
 
@@ -54,9 +55,16 @@ public class PriceServiceImpl implements PriceService {
                 priceRepository.save(price);
                 log.info("Saved price for {}: {} (closeTime={})", symbol, price.getPrice(), price.getCloseTime());
             } catch (DataIntegrityViolationException ex) {
-                log.debug("Duplicate prevented by DB constraint for {} closeTime={}", symbol, response.closeTime());
+                log.debug("Duplicate prevented by DB constraint for {} closeTime={}", symbol, binanceAvgPriceResponse.closeTime());
             }
         });
+    }
+
+    @Transactional(readOnly = true)
+    public PriceResponse getLatestPrice(String symbol){
+        Price price = priceRepository.findFirstBySymbolOrderByFetchedAtDesc(symbol)
+                .orElseThrow(() -> new ResourceNotFoundException("No price records found for symbol: " + symbol));
+        return new PriceResponse(price.getSymbol(), price.getPrice(), price.getFetchedAt());
     }
 
 }
