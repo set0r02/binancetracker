@@ -62,7 +62,7 @@ docker compose down
 .\gradlew.bat test
 ```
 
-> Для интеграционных тестов (`PriceIntegrationTest`) требуется запущенный Docker (используется Testcontainers с `postgres:16-alpine`).
+> Для интеграционных тестов (`PriceIntegrationTest`) требуется запущенный Docker (используется Testcontainers с `postgres:17-alpine`).
 
 Запуск только unit-тестов без Docker:
 

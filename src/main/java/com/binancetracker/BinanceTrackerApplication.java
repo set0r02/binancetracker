@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableConfigurationProperties(BinanceProperties.class)
 @EnableScheduling
 public class BinanceTrackerApplication {
-    public static  void main(String[] args) {
+    public static void main(String[] args) {
         SpringApplication.run(BinanceTrackerApplication.class, args);
     }
 }

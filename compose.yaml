@@ -26,6 +26,8 @@ services:
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-postgres}
       - BINANCE_POLL_INTERVAL=${BINANCE_POLL_INTERVAL:-PT30S}
+      - BINANCE_SYMBOL=${BINANCE_SYMBOL:-BNBUSDT}
+      - TREND_THRESHOLD=${TREND_THRESHOLD:-0.001}
     depends_on:
       binance-db:
         condition: service_healthy
