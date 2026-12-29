@@ -1,0 +1,17 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+binance:
+  base-url: http://localhost:8089
+  symbol: BNBUSDT
+  poll-interval: PT30S
+  connect-timeout: PT2S
+  read-timeout: PT2S
+  scheduler-enabled: false
+  trend-threshold: 0.001
