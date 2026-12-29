@@ -3,7 +3,6 @@ package com.binancetracker.unit;
 import com.binancetracker.client.BinanceClient;
 import com.binancetracker.dto.BinanceAvgPriceResponse;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -38,7 +37,7 @@ class BinanceClientTest {
     }
 
     @Test
-    void fetchAvgPrice_success_returnsResponse() {
+    void testFetchAvgPrice() {
         HttpHeaders headers = new HttpHeaders();
         headers.add("X-MBX-USED-WEIGHT-1M", "2");
 
@@ -61,7 +60,7 @@ class BinanceClientTest {
     }
 
     @Test
-    void fetchAvgPrice_rateLimit429_activatesBackoff() {
+    void testRateLimit429() {
         HttpHeaders headers = new HttpHeaders();
         headers.add("Retry-After", "60");
 
@@ -80,7 +79,7 @@ class BinanceClientTest {
     }
 
     @Test
-    void fetchAvgPrice_ipBan418_activatesDefaultBackoff() {
+    void testIpBan418() {
         mockServer.expect(once(), requestTo(BASE_URL + "/api/v3/avgPrice?symbol=" + SYMBOL))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withStatus(HttpStatus.I_AM_A_TEAPOT)
@@ -95,7 +94,7 @@ class BinanceClientTest {
     }
 
     @Test
-    void fetchAvgPrice_serverError500_returnsEmptyWithoutBackoff() {
+    void testServerError500() {
         mockServer.expect(once(), requestTo(BASE_URL + "/api/v3/avgPrice?symbol=" + SYMBOL))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));

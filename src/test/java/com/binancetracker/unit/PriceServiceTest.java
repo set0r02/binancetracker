@@ -13,7 +13,6 @@ import com.binancetracker.model.Price;
 import com.binancetracker.repository.PriceRepository;
 import com.binancetracker.service.impl.PriceServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,8 +68,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("save: сохраняет корректную цену с округлением до 5 знаков")
-    void save_validResponse_savesScaledPrice() {
+    void testSavePrice() {
         BinanceAvgPriceResponse response = new BinanceAvgPriceResponse(
                 5L,
                 new BigDecimal("612.345678"),
@@ -93,8 +91,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("save: ничего не сохраняет при пустом ответе от BinanceClient")
-    void save_emptyClientResponse_doesNotSave() {
+    void testSaveEmptyResponse() {
         when(binanceClient.fetchAvgPrice(SYMBOL)).thenReturn(Optional.empty());
 
         priceService.save(SYMBOL);
@@ -103,8 +100,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("save: игнорирует ответ с некорректной ценой (null, 0, отрицательная) или null closeTime")
-    void save_invalidBinanceResponses_ignoresAll() {
+    void testSaveInvalidPrice() {
         List<BinanceAvgPriceResponse> invalidResponses = List.of(
                 new BinanceAvgPriceResponse(5L, null, 1700000000000L),
                 new BinanceAvgPriceResponse(5L, BigDecimal.ZERO, 1700000000000L),
@@ -121,8 +117,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("save: пропускает дубликат по symbol и closeTime")
-    void save_duplicateCloseTime_skipsSave() {
+    void testSaveDuplicate() {
         BinanceAvgPriceResponse response = new BinanceAvgPriceResponse(
                 5L,
                 new BigDecimal("600.12345"),
@@ -137,8 +132,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("save: корректно обрабатывает DataIntegrityViolationException при гонке дубликатов")
-    void save_dataIntegrityViolation_doesNotThrow() {
+    void testSaveDuplicateDbError() {
         BinanceAvgPriceResponse response = new BinanceAvgPriceResponse(
                 5L,
                 new BigDecimal("600.12345"),
@@ -153,8 +147,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getLatestPrice: возвращает последнюю сохраненную цену")
-    void getLatestPrice_found_returnsPriceResponse() {
+    void testGetLatestPrice() {
         Instant fetchedAt = Instant.parse("2026-09-15T12:30:00Z");
         Price price = new Price(1L, SYMBOL, new BigDecimal("610.50000"), 1700000000000L, fetchedAt);
         when(priceRepository.findFirstBySymbolOrderByFetchedAtDesc(SYMBOL)).thenReturn(Optional.of(price));
@@ -167,8 +160,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getLatestPrice: выбрасывает ResourceNotFoundException при отсутствии записей")
-    void getLatestPrice_notFound_throwsResourceNotFoundException() {
+    void testGetLatestPriceNotFound() {
         when(priceRepository.findFirstBySymbolOrderByFetchedAtDesc(SYMBOL)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> priceService.getLatestPrice(SYMBOL))
@@ -177,8 +169,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getAveragePrice: возвращает среднюю цену с округлением до 5 знаков")
-    void getAveragePrice_validRange_returnsScaledAverage() {
+    void testGetAveragePrice() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T23:59:59Z");
         when(priceRepository.findAveragePrice(SYMBOL, from, to))
@@ -191,8 +182,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getAveragePrice: выбрасывает InvalidRequestException если from > to")
-    void getAveragePrice_fromAfterTo_throwsInvalidRequestException() {
+    void testGetAveragePriceInvalidRange() {
         Instant from = Instant.parse("2026-09-30T00:00:00Z");
         Instant to = Instant.parse("2026-09-01T00:00:00Z");
 
@@ -202,8 +192,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getAveragePrice: выбрасывает ResourceNotFoundException если нет данных за период")
-    void getAveragePrice_noData_throwsResourceNotFoundException() {
+    void testGetAveragePriceNotFound() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T00:00:00Z");
         when(priceRepository.findAveragePrice(SYMBOL, from, to)).thenReturn(Optional.empty());
@@ -213,8 +202,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getAll: возвращает страницу записей с корректными метаданными пагинации")
-    void getAll_validRequest_returnsPagedResponse() {
+    void testGetAllPrices() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T00:00:00Z");
         Instant t1 = Instant.parse("2026-09-10T10:00:00Z");
@@ -248,8 +236,7 @@ class PriceServiceTest {
             "0, -5",
             "0, 101"
     })
-    @DisplayName("getAll: выбрасывает InvalidRequestException при невалидных параметрах пагинации")
-    void getAll_invalidPagination_throwsInvalidRequestException(int page, int size) {
+    void testGetAllInvalidPagination(int page, int size) {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T00:00:00Z");
 
@@ -259,8 +246,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getAll: выбрасывает InvalidRequestException если from > to")
-    void getAll_fromAfterTo_throwsInvalidRequestException() {
+    void testGetAllInvalidRange() {
         Instant from = Instant.parse("2026-09-30T00:00:00Z");
         Instant to = Instant.parse("2026-09-01T00:00:00Z");
 
@@ -269,8 +255,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getTrend: определяет тренд UPWARD при росте выше порога")
-    void getTrend_priceIncreasedAboveThreshold_returnsUpward() {
+    void testGetTrendUpward() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T23:59:59Z");
 
@@ -291,8 +276,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getTrend: определяет тренд DOWNWARD при падении ниже отрицательного порога")
-    void getTrend_priceDecreasedBelowThreshold_returnsDownward() {
+    void testGetTrendDownward() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T23:59:59Z");
 
@@ -310,12 +294,10 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getTrend: определяет тренд FLAT при изменении в пределах порога")
-    void getTrend_priceChangeWithinThreshold_returnsFlat() {
+    void testGetTrendFlat() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T23:59:59Z");
 
-        // Изменение +0.05% (0.0005), что меньше порога 0.001 (0.1%)
         Price first = new Price(1L, SYMBOL, new BigDecimal("600.00000"), 1000L, from);
         Price last = new Price(2L, SYMBOL, new BigDecimal("600.30000"), 2000L, to);
 
@@ -330,8 +312,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getTrend: возвращает FLAT если в диапазоне только одна запись")
-    void getTrend_singleRecord_returnsFlat() {
+    void testGetTrendSingleRecord() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T23:59:59Z");
 
@@ -348,8 +329,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getTrend: выбрасывает InvalidRequestException если from > to")
-    void getTrend_fromAfterTo_throwsInvalidRequestException() {
+    void testGetTrendInvalidRange() {
         Instant from = Instant.parse("2026-09-30T00:00:00Z");
         Instant to = Instant.parse("2026-09-01T00:00:00Z");
 
@@ -358,8 +338,7 @@ class PriceServiceTest {
     }
 
     @Test
-    @DisplayName("getTrend: выбрасывает ResourceNotFoundException если нет записей за период")
-    void getTrend_noData_throwsResourceNotFoundException() {
+    void testGetTrendNotFound() {
         Instant from = Instant.parse("2026-09-01T00:00:00Z");
         Instant to = Instant.parse("2026-09-30T00:00:00Z");
 

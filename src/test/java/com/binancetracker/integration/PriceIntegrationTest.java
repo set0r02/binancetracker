@@ -6,7 +6,6 @@ import com.binancetracker.service.PriceService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -102,7 +101,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void fetchSaveAndGetLatestPrice_endToEnd() throws Exception {
+    void testSaveAndGetLatest() throws Exception {
         priceService.save("BNBUSDT");
         priceService.save("BNBUSDT");
 
@@ -116,7 +115,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void binanceFailure_doesNotFailAndLatestReturns404() throws Exception {
+    void testBinanceError() throws Exception {
         mockResponseStatus.set(500);
         mockResponseBody.set("{\"msg\":\"Internal error\"}");
 
@@ -130,7 +129,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void getAveragePrice_returnsAverageForIntervalAndSymbol() throws Exception {
+    void testGetAveragePrice() throws Exception {
         Instant t1 = Instant.parse("2026-09-01T10:00:00Z");
         Instant t2 = Instant.parse("2026-09-02T10:00:00Z");
         Instant t3 = Instant.parse("2026-09-03T10:00:00Z");
@@ -152,7 +151,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void getAveragePrice_invalidRangeAndNoData() throws Exception {
+    void testGetAveragePriceErrors() throws Exception {
         mockMvc.perform(get("/api/v1/prices/average")
                         .param("from", "2026-09-30T00:00:00Z")
                         .param("to", "2026-09-01T00:00:00Z"))
@@ -167,7 +166,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void getAllPrices_returnsPaginatedResult() throws Exception {
+    void testGetAllPrices() throws Exception {
         priceRepository.saveAll(List.of(
                 new Price(null, "BNBUSDT", new BigDecimal("601.00000"), 2001L, Instant.parse("2026-09-01T10:00:00Z")),
                 new Price(null, "BNBUSDT", new BigDecimal("602.00000"), 2002L, Instant.parse("2026-09-02T10:00:00Z")),
@@ -202,7 +201,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void getTrend_calculatesUpwardDownwardAndFlat() throws Exception {
+    void testGetTrend() throws Exception {
         priceRepository.saveAll(List.of(
                 new Price(null, "BNBUSDT", new BigDecimal("600.00000"), 3001L, Instant.parse("2026-09-01T08:00:00Z")),
                 new Price(null, "BNBUSDT", new BigDecimal("630.00000"), 3002L, Instant.parse("2026-09-30T08:00:00Z")),
@@ -239,7 +238,7 @@ class PriceIntegrationTest {
     }
 
     @Test
-    void getLatestPrice_customSymbolCaseInsensitive() throws Exception {
+    void testCustomSymbol() throws Exception {
         priceRepository.save(new Price(
                 null, "BTCUSDT", new BigDecimal("65432.12345"), 4001L, Instant.parse("2026-09-15T12:00:00Z")));
 
