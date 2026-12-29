@@ -37,6 +37,7 @@ public class PriceServiceImpl implements PriceService {
     private final PriceRepository priceRepository;
     private final BinanceProperties binanceProperties;
 
+    @Override
     public void save(String symbol){
         binanceClient.fetchAvgPrice(symbol).ifPresent(binanceAvgPriceResponse -> {
             if (binanceAvgPriceResponse.price() == null
@@ -69,6 +70,7 @@ public class PriceServiceImpl implements PriceService {
         });
     }
 
+    @Override
     @Transactional(readOnly = true)
     public PriceResponse getLatestPrice(String symbol){
         Price price = priceRepository.findFirstBySymbolOrderByFetchedAtDesc(symbol)
@@ -76,6 +78,7 @@ public class PriceServiceImpl implements PriceService {
         return toPriceResponse(price);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public AveragePriceResponse getAveragePrice(String symbol, Instant from, Instant to){
         validateRange(from, to);
@@ -85,6 +88,7 @@ public class PriceServiceImpl implements PriceService {
         return new AveragePriceResponse(average.setScale(PRICE_SCALE, RoundingMode.HALF_UP));
     }
 
+    @Override
     @Transactional(readOnly = true)
     public PriceResponsePaged getAll(String symbol, Instant from, Instant to, int page, int size){
         validateRange(from, to);
@@ -107,6 +111,7 @@ public class PriceServiceImpl implements PriceService {
         );
     }
 
+    @Override
     @Transactional(readOnly = true)
     public TrendResponse getTrend(String symbol, Instant from, Instant to){
         validateRange(from, to);
