@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @RestController
 @RequiredArgsConstructor
@@ -61,8 +62,7 @@ public class PriceController {
     }
 
     private String resolveSymbol(String symbol) {
-        return (symbol == null || symbol.isBlank()) ? binanceProperties.symbol() : symbol.toUpperCase();
+        return (symbol == null || symbol.isBlank()) ? binanceProperties.symbol() : symbol.trim().toUpperCase(Locale.ROOT);
     }
-
 
 }

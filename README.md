@@ -5,7 +5,7 @@
 ## Стек
 
 - Java 25 (совместимо с 17+)
-- Spring Boot 3.5.16 (Web, Data JPA, Validation)
+- Spring Boot 3.5.16 (Web, Data JPA)
 - PostgreSQL + Liquibase
 - Gradle
 - JUnit 5, Mockito, Testcontainers
