@@ -25,6 +25,7 @@ services:
       - SPRING_DATASOURCE_URL=${BINANCE_DB_URL:-jdbc:postgresql://binance-db:5432/binance_tracker}
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-postgres}
+      - BINANCE_POLL_INTERVAL=${BINANCE_POLL_INTERVAL:-PT30S}
     depends_on:
       binance-db:
         condition: service_healthy

@@ -1,7 +1,6 @@
 package com.binancetracker.repository;
 
 
-import com.binancetracker.dto.PriceResponsePaged;
 import com.binancetracker.model.Price;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

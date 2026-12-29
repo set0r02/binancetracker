@@ -106,6 +106,8 @@ public class PriceServiceImpl implements PriceService {
                 result.hasNext()
         );
     }
+
+    @Transactional(readOnly = true)
     public TrendResponse getTrend(String symbol, Instant from, Instant to){
         validateRange(from, to);
         Price first = priceRepository.findFirstBySymbolAndFetchedAtBetweenOrderByFetchedAtAsc(symbol, from, to)
